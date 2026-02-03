@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>স্মার্ট অটো তাসবিহ</title>
+    <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --primary: #8b5cf6; /* Violet */
+            --bg: #1e1b4b; /* Deep Indigo */
+            --card: #312e81;
+            --text: #ffffff;
+            --danger: #ef4444;
+            --success: #22c55e;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Hind Siliguri', sans-serif; -webkit-tap-highlight-color: transparent; }
+        body { background: var(--bg); color: var(--text); height: 100vh; display: flex; flex-direction: column; align-items: center; padding: 15px; overflow-y: auto; }
+
+        /* Top Bar */
+        .top-bar { width: 100%; display: flex; justify-content: space-between; align-items: center; max-width: 400px; margin-bottom: 15px; }
+        .icon-btn { background: var(--card); border: 1px solid #4c1d95; color: #a5b4fc; padding: 8px 15px; border-radius: 12px; cursor: pointer; font-size: 0.9rem; transition: 0.2s; display: flex; align-items: center; gap: 5px; }
+        
+        /* Select Box */
+        .select-wrapper { width: 100%; max-width: 350px; position: relative; margin-bottom: 20px; }
+        select { 
+            width: 100%; padding: 12px; background: var(--card); border: 2px solid var(--primary); 
+            color: white; border-radius: 12px; font-size: 1.1rem; outline: none; appearance: none; 
+            font-weight: bold; text-align: center; box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+        }
+
+        /* Main Ring */
+        .tasbeeh-ring {
+            width: 260px; height: 260px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.05);
+            border: 8px solid var(--card);
+            display: flex; flex-direction: column;
+            align-items: center; justify-content: center;
+            position: relative;
+            box-shadow: 0 0 30px rgba(0,0,0,0.3);
+            transition: all 0.2s; margin-bottom: 20px;
+        }
+
+        .active-listening { border-color: var(--primary); box-shadow: 0 0 60px rgba(139, 92, 246, 0.4); }
+        .pulse-active { animation: ripple 0.4s ease-out; }
+        @keyframes ripple { 0% { transform: scale(1); border-color: white; } 100% { transform: scale(1.05); border-color: var(--primary); } }
+
+        .count-display { font-size: 5rem; font-weight: 700; z-index: 10; line-height: 1; }
+        .label { font-size: 1rem; color: #c7d2fe; margin-top: -5px; z-index: 2; }
+        
+        /* Signal Bar */
+        .signal-bar { width: 150px; height: 6px; background: var(--card); border-radius: 10px; margin-top: 15px; overflow: hidden; }
+        .signal-fill { height: 100%; width: 0%; background: var(--primary); transition: width 0.05s; }
+
+        /* Status Text */
+        .status { margin-bottom: 20px; color: #a5b4fc; font-size: 0.9rem; height: 20px; text-align: center; }
+
+        /* Controls Grid (Simplified) */
+        .controls { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; width: 100%; max-width: 350px; }
+        
+        .btn-ctrl {
+            padding: 15px; border-radius: 15px; border: none; font-size: 1.1rem;
+            cursor: pointer; color: white; transition: 0.2s;
+            display: flex; align-items: center; justify-content: center; font-weight: bold;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.2);
+        }
+        .btn-ctrl:active { transform: scale(0.95); }
+        
+        .btn-mic { background: var(--primary); grid-column: span 3; font-size: 1.2rem; gap: 10px; }
+        .btn-stop { background: var(--danger) !important; display: none; }
+        .btn-tool { background: var(--card); border: 1px solid #4c1d95; color: white; }
+
+        /* Warning Popup Modal */
+        .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.95); z-index: 1000; align-items: center; justify-content: center; padding: 20px; backdrop-filter: blur(5px); }
+        .modal-content { background: var(--bg); width: 100%; max-width: 350px; border-radius: 20px; padding: 25px; border: 1px solid var(--danger); text-align: center; box-shadow: 0 0 30px rgba(239, 68, 68, 0.2); animation: popIn 0.3s; }
+        
+        .warning-icon { font-size: 3rem; color: var(--danger); margin-bottom: 15px; }
+        .warning-text { color: #e2e8f0; font-size: 0.95rem; line-height: 1.6; margin-bottom: 20px; }
+        .highlight { color: var(--primary); font-weight: bold; }
+        
+        .btn-agree { background: var(--primary); color: white; border: none; padding: 12px 30px; border-radius: 10px; font-weight: bold; width: 100%; font-size: 1rem; cursor: pointer; }
+
+        /* History Modal */
+        .history-list { max-height: 60vh; overflow-y: auto; text-align: left; margin-bottom: 15px; }
+        .date-header { font-size: 0.85rem; color: #9ca3af; margin: 15px 0 5px 0; border-bottom: 1px solid #334155; padding-bottom: 2px; }
+        .hist-item { background: var(--card); padding: 12px; border-radius: 10px; margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center; border-left: 3px solid var(--primary); }
+        .h-name { font-weight: bold; color: #a78bfa; font-size: 1rem; }
+        .h-count { font-size: 1.2rem; font-weight: bold; color: white; }
+
+        /* Settings */
+        .settings { margin-top: 20px; width: 80%; max-width: 300px; text-align: center; }
+        .slider-label { display: flex; justify-content: space-between; font-size: 0.8rem; color: #c7d2fe; margin-bottom: 5px; }
+        input[type=range] { width: 100%; cursor: pointer; accent-color: var(--primary); }
+
+        @keyframes popIn { from{transform:scale(0.8);opacity:0} to{transform:scale(1);opacity:1} }
+    </style>
+</head>
+<body>
+
+    <!-- Warning Popup -->
+    <div id="warningModal" class="modal">
+        <div class="modal-content">
+            <div class="warning-icon"><i class="fas fa-exclamation-triangle"></i></div>
+            <h3 style="color:var(--danger); margin-bottom:10px;">সতর্কতা!</h3>
+            <p class="warning-text" id="warningMsg">
+                সব দোয়ার ক্ষেত্রে যেমন <span class="highlight" id="warnZikrName">...</span> সময় এই দোয়া ছাড়া অন্য দোয়া পড়লে সেটাও কাউন্ট হবে। তাই অন্য পড়া থেকে বিরত থাকুন।
+                <br><br>
+                আর কথা বললেও সেটাও কাউন্ট হবে, তাই কথা বলতে চাইলে অ্যাপ বন্ধ করে কথা বলুন। কারণ এই অ্যাপ ফ্রিতে কাজ করে কোনো API ছাড়া।
+            </p>
+            <button class="btn-agree" onclick="closeWarning()">বুঝতে পেরেছি</button>
+        </div>
+    </div>
+
+    <!-- History Modal -->
+    <div id="historyModal" class="modal">
+        <div class="modal-content" style="border-color: var(--primary);">
+            <h3 style="color:white; margin-bottom:15px;">দৈনিক হিস্ট্রি</h3>
+            <div id="historyList" class="history-list"></div>
+            <div style="display:flex; gap:10px;">
+                <button class="btn-agree" onclick="closeHistory()" style="background:#334155;">বন্ধ করুন</button>
+                <button class="btn-agree" onclick="clearHistory()" style="background:var(--danger);">সব মুছুন</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="top-bar">
+        <button class="icon-btn" onclick="openHistory()"><i class="fas fa-history"></i> হিস্ট্রি</button>
+        <div style="font-size:0.8rem; color:#9ca3af;">Auto Smart Tasbeeh</div>
+    </div>
+
+    <div class="select-wrapper">
+        <select id="tasbeehSelect" onchange="changeTasbeeh()">
+            <option value="আস্তাগফিরুল্লাহ">আস্তাগফিরুল্লাহ</option>
+            <option value="সুবহানাল্লাহ">সুবহানাল্লাহ</option>
+            <option value="আলহামদুলিল্লাহ">আলহামদুলিল্লাহ</option>
+            <option value="আল্লাহু আকবার">আল্লাহু আকবার</option>
+            <option value="লা ইলাহা ইল্লাল্লাহ">লা ইলাহা ইল্লাল্লাহ</option>
+            <option value="দুরুদ শরীফ">দুরুদ শরীফ</option>
+        </select>
+        <i class="fas fa-chevron-down" style="position:absolute; right:15px; top:18px; pointer-events:none; color:white;"></i>
+    </div>
+
+    <div class="tasbeeh-ring" id="ring">
+        <div class="label" id="ringLabel">আস্তাগফিরুল্লাহ</div>
+        <div class="count-display" id="count">0</div>
+        <!-- Signal Strength -->
+        <div class="signal-bar"><div class="signal-fill" id="signal"></div></div>
+    </div>
+
+    <div class="status" id="statusText">শুরুর অপেক্ষায়...</div>
+
+    <div class="controls">
+        <!-- Start/Stop Button -->
+        <button class="btn-ctrl btn-mic" id="startBtn" onclick="startApp()">
+            <i class="fas fa-microphone"></i> &nbsp; পড়া শুরু করুন
+        </button>
+        <button class="btn-ctrl btn-mic btn-stop" id="stopBtn" onclick="stopApp()">
+            <i class="fas fa-stop"></i> &nbsp; থামান
+        </button>
+        
+        <!-- Tools -->
+        <button class="btn-ctrl btn-tool" onclick="resetCount()" title="রিসেট">
+            <i class="fas fa-trash-alt" style="color:var(--danger)"></i>
+        </button>
+        
+        <button class="btn-ctrl btn-tool" id="soundBtn" onclick="toggleSound()" title="সাউন্ড">
+            <i class="fas fa-volume-up" style="color:var(--success)"></i>
+        </button>
+    </div>
+
+    <div class="settings">
+        <div class="slider-label"><span>ভয়েস সেনসিটিভিটি</span> <span id="sensText">মিডিয়াম</span></div>
+        <input type="range" id="sensitivity" min="10" max="40" value="25" oninput="updateSens()">
+    </div>
+
+<script>
+    let audioContext, analyser, microphone, javascriptNode;
+    let isRunning = false;
+    let count = 0;
+    
+    // Logic Variables
+    let speaking = false;
+    let silenceStartTime = 0;
+    let speakStartTime = 0;
+    let currentZikr = "আস্তাগফিরুল্লাহ";
+    
+    // কনফিগারেশন
+    let threshold = 25; 
+    const minSpeakDuration = 350; 
+    const maxSpeakDuration = 3000; 
+    const silenceGap = 300; 
+
+    // Settings
+    let isSoundOn = true;
+
+    // Initial Load
+    window.onload = function() {
+        showWarning(); 
+    }
+
+    function updateSens() {
+        threshold = parseInt(document.getElementById('sensitivity').value);
+        let txt = threshold < 20 ? "খুব হাই" : (threshold > 30 ? "লো" : "মিডিয়াম");
+        document.getElementById('sensText').innerText = txt;
+    }
+
+    function toggleSound() {
+        isSoundOn = !isSoundOn;
+        const btn = document.getElementById('soundBtn');
+        btn.innerHTML = isSoundOn ? '<i class="fas fa-volume-up" style="color:var(--success)"></i>' : '<i class="fas fa-volume-mute" style="color:#64748b"></i>';
+    }
+
+    function playBeep() {
+        if(!isSoundOn) return;
+        if(audioContext && audioContext.state === 'running') {
+            const o = audioContext.createOscillator();
+            const g = audioContext.createGain();
+            o.connect(g); g.connect(audioContext.destination);
+            o.frequency.value = 600;
+            g.gain.value = 0.1;
+            o.start(); o.stop(audioContext.currentTime + 0.1);
+        }
+    }
+
+    async function startApp() {
+        try {
+            audioContext = new (window.AudioContext || window.webkitAudioContext)();
+            const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+            
+            analyser = audioContext.createAnalyser();
+            microphone = audioContext.createMediaStreamSource(stream);
+            javascriptNode = audioContext.createScriptProcessor(1024, 1, 1);
+
+            analyser.smoothingTimeConstant = 0.8;
+            analyser.fftSize = 512;
+
+            microphone.connect(analyser);
+            analyser.connect(javascriptNode);
+            javascriptNode.connect(audioContext.destination);
+
+            javascriptNode.onaudioprocess = processAudio;
+
+            isRunning = true;
+            document.getElementById('startBtn').style.display = 'none';
+            document.getElementById('stopBtn').style.display = 'flex';
+            document.getElementById('ring').classList.add('active-listening');
+            document.getElementById('statusText').innerText = "শুনছি... পড়া শুরু করুন";
+
+        } catch (err) {
+            alert("মাইক্রোফোন চালু করা যায়নি! ব্রাউজার সেটিং চেক করুন।");
+        }
+    }
+
+    function processAudio() {
+        if(!isRunning) return;
+
+        const array = new Uint8Array(analyser.frequencyBinCount);
+        analyser.getByteFrequencyData(array);
+        
+        let values = 0;
+        const length = array.length;
+        for (let i = 0; i < length; i++) { values += array[i]; }
+        const average = values / length;
+
+        document.getElementById('signal').style.width = Math.min(100, average * 3) + '%';
+        const now = Date.now();
+
+        // LOGIC
+        if (average > threshold) {
+            if (!speaking) {
+                speaking = true;
+                speakStartTime = now; 
+            }
+            silenceStartTime = 0; 
+        } else {
+            if (speaking) {
+                if (silenceStartTime === 0) {
+                    silenceStartTime = now;
+                } else if (now - silenceStartTime > silenceGap) {
+                    speaking = false;
+                    const duration = silenceStartTime - speakStartTime;
+
+                    if (duration > minSpeakDuration && duration < maxSpeakDuration) {
+                        incrementCount();
+                    }
+                }
+            }
+        }
+    }
+
+    function incrementCount() {
+        count++;
+        document.getElementById('count').innerText = count;
+        
+        const ring = document.getElementById('ring');
+        ring.classList.add('pulse-active');
+        setTimeout(() => ring.classList.remove('pulse-active'), 400);
+
+        playBeep();
+    }
+
+    function stopApp() {
+        isRunning = false;
+        saveToDailyHistory(); // Stopping triggers auto-save
+        if(audioContext) audioContext.close();
+        document.getElementById('startBtn').style.display = 'flex';
+        document.getElementById('stopBtn').style.display = 'none';
+        document.getElementById('ring').classList.remove('active-listening');
+        document.getElementById('statusText').innerText = "বন্ধ আছে";
+        document.getElementById('signal').style.width = '0%';
+    }
+
+    // --- SMART SWITCHING & POPUP ---
+    function changeTasbeeh() {
+        // ১. আগের জিকির সেভ করা এবং কাউন্ট জিরো করা
+        saveToDailyHistory(); 
+        
+        // ২. নতুন জিকির সেট করা
+        const select = document.getElementById('tasbeehSelect');
+        currentZikr = select.value;
+        document.getElementById('ringLabel').innerText = currentZikr;
+        
+        // ৩. ওয়ার্নিং দেখানো
+        showWarning(); 
+        
+        // নোট: stopApp কল করা হলো না, তাই মাইক চালু থাকলে চালুই থাকবে।
+    }
+
+    function showWarning() {
+        document.getElementById('warnZikrName').innerText = currentZikr;
+        document.getElementById('warningModal').style.display = 'flex';
+    }
+
+    function closeWarning() {
+        document.getElementById('warningModal').style.display = 'none';
+    }
+
+    function resetCount() {
+        if(confirm("বর্তমান গণনা রিসেট করতে চান?")) {
+            count = 0;
+            document.getElementById('count').innerText = 0;
+        }
+    }
+
+    // --- FIXED HISTORY LOGIC ---
+    function saveToDailyHistory() {
+        if(count === 0) return; // শুন্য হলে সেভ করার দরকার নেই
+        
+        let history = JSON.parse(localStorage.getItem('dailyTasbeehHistoryFixed')) || {};
+        const today = new Date().toLocaleDateString('bn-BD');
+        
+        if (!history[today]) {
+            history[today] = {};
+        }
+
+        // আমরা আগের ভ্যালু নিয়ে আসব এবং বর্তমান সেশন যোগ করব
+        // কিন্তু গুরুত্বপূর্ণ: যোগ করার পর বর্তমান 'count' ভেরিয়েবল ০ করে দেব
+        // যাতে পরে আবার সেভ হলে ডবল না হয়।
+        
+        // জিকিরের নাম ড্রপডাউন থেকে না নিয়ে 'currentZikr' থেকে নেব (কারণ ইউজার চেঞ্জ করার আগেই এটা কল হয়)
+        // তবে changeTasbeeh ফাংশনে আমরা সেভ করার পরেই নাম চেঞ্জ করি, তাই ড্রপডাউন বা আগের নাম যেটা লজিক্যাল
+        
+        // এখানে ট্রিক: changeTasbeeh কল হলে, আগের নামটা দরকার।
+        // তাই আমরা currentZikr ব্যবহার করব যা এখনো আপডেট হয়নি (changeTasbeeh এর শুরুতে)
+        
+        if (history[today][currentZikr]) {
+            history[today][currentZikr] += count;
+        } else {
+            history[today][currentZikr] = count;
+        }
+
+        localStorage.setItem('dailyTasbeehHistoryFixed', JSON.stringify(history));
+
+        // *** MOST IMPORTANT FIX ***
+        // সেভ হওয়ার সাথে সাথে স্ক্রিন কাউন্ট ০ করে দেওয়া
+        count = 0;
+        document.getElementById('count').innerText = 0;
+    }
+
+    function openHistory() {
+        const list = document.getElementById('historyList');
+        const history = JSON.parse(localStorage.getItem('dailyTasbeehHistoryFixed')) || {};
+        list.innerHTML = '';
+        
+        if (Object.keys(history).length === 0) {
+            list.innerHTML = '<div style="text-align:center;color:#9ca3af;padding:20px;">কোনো রেকর্ড নেই</div>';
+            document.getElementById('historyModal').style.display = 'flex';
+            return;
+        }
+
+        const dates = Object.keys(history).reverse();
+
+        dates.forEach(date => {
+            list.innerHTML += `<div class="date-header">${date}</div>`;
+            const zikrs = history[date];
+            for (const [name, val] of Object.entries(zikrs)) {
+                list.innerHTML += `
+                    <div class="hist-item">
+                        <div class="h-name">${name}</div>
+                        <div class="h-count">${val}</div>
+                    </div>`;
+            }
+        });
+
+        document.getElementById('historyModal').style.display = 'flex';
+    }
+
+    function closeHistory() { document.getElementById('historyModal').style.display = 'none'; }
+    
+    function clearHistory() { 
+        if(confirm("সব দিনের রেকর্ড মুছে ফেলতে চান?")) { 
+            localStorage.removeItem('dailyTasbeehHistoryFixed'); 
+            openHistory(); 
+        } 
+    }
+
+</script>
+
+</body>
+</html>
